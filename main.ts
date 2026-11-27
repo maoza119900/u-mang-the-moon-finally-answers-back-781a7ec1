@@ -25,10 +25,22 @@ if (TEXT.includes("\n") || TEXT.includes("\r")) {
 mkdirSync(outDir, { recursive: true });
 writeFileSync(outFile, TEXT, "utf8");
 
-// Read back and verify byte-for-byte.
-const written = readFileSync(outFile, "utf8");
-if (written !== TEXT) {
-  console.error("verification failed: entry.txt does not match the expected text");
+// Read back and verify byte-for-byte with a Buffer comparison
+// (no decoding ambiguity: compare raw bytes, not decoded strings).
+const writtenBuf = readFileSync(outFile);
+const expectedBuf = Buffer.from(TEXT, "utf8");
+if (!writtenBuf.equals(expectedBuf)) {
+  console.error("verification failed: entry.txt bytes do not match the expected text");
+  process.exit(1);
+}
+if (writtenBuf.length !== expectedBuf.length) {
+  console.error(
+    `verification failed: entry.txt is ${writtenBuf.length} bytes, expected ${expectedBuf.length}`,
+  );
+  process.exit(1);
+}
+if (writtenBuf.includes(0x0a) || writtenBuf.includes(0x0d)) {
+  console.error("verification failed: entry.txt contains a newline byte");
   process.exit(1);
 }
 
